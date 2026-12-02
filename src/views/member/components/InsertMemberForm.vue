@@ -105,6 +105,11 @@
             </el-select>
           </el-form-item>
         </el-col>
+        <el-col :span="24">
+          <el-form-item label="備註" prop="remark">
+            <el-input v-model="data.remark" type="textarea" :rows="4" placeholder="備註" />
+          </el-form-item>
+        </el-col>
       </el-row>
     </el-form>
 
@@ -148,6 +153,7 @@ const createDefaultData = (): Member => ({
   food: '葷',
   foodTaboo: '',
   receipt: '',
+  remark: '',
   category: 5,
   status: 1,
 });
