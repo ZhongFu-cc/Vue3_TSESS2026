@@ -38,12 +38,12 @@
             <el-input v-model="data.email" placeholder="E-mail" />
           </el-form-item>
         </el-col>
-        <!-- <el-col :xs="24" :sm="12">
-          <el-form-item label="身分證字號/護照號碼" prop="idCard" :rules="isTaiwan ? idCardRules : passportRules">
-            <el-input v-model="data.idCard" placeholder="身份證字號/護照號碼" />
+        <el-col :xs="24" :sm="12">
+          <el-form-item label="身分證字號" prop="idCard">
+            <el-input v-model="data.idCard" placeholder="身分證字號" />
           </el-form-item>
         </el-col>
-        <el-col :xs="24" :sm="12">
+        <!-- <el-col :xs="24" :sm="12">
           <el-form-item label="密碼" prop="password" :rules="passwordRules">
             <el-input v-model="data.password" placeholder="密碼" type="password" />
           </el-form-item>
