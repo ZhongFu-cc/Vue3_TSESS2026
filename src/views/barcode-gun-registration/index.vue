@@ -43,7 +43,7 @@
 
                     <p class="primary">{{ total }} 位參加者</p>
                     <div class="scroll-box">
-                        <el-scrollbar ref="scrollRef" @scroll.native="handleScroll">
+                        <el-scrollbar ref="scrollRef" @scroll="handleScroll">
                             <el-card v-for="item in showAttendeesList" :key="item.attendeesId"
                                 class="checkin-data-card">
                                 <div class="member-info" @click="openDrawer(item)">
@@ -130,9 +130,9 @@
 <script lang="ts" setup>
 import AttendeeDrawer from "@/components/AttendeeDrawer/index.vue";
 import { getDisplayName } from "@/utils/member";
+import { useAttendeeList } from "@/composables/useAttendeeList";
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import {
-    getAttendeeListByTagAndPaginationApi,
     insertAttendeeOnSiteApi,
 } from "@/api/attendee";
 import AttendeesStats from "@/components/AttendeesRegistration/index.vue";
@@ -818,7 +818,6 @@ const isOptionDialogVisible = ref(false);
 
 // 處理點擊簽到 Icon
 const handleClickCheckIcon = async (row: any) => {
-    handleSaveLastScrollData(); // 先儲存目前的滾動位置
     if (row.isCheckedIn) {
         isOptionDialogVisible.value = true;
         Object.assign(clickRecord, row);
@@ -837,7 +836,7 @@ const handleDeleteLastCheckinRecord = async () => {
             type: "success",
         });
         isOptionDialogVisible.value = false;
-        handleUpdateList();
+        refreshList();
         getCheckData();
     } catch (error) {
         console.log(error);
@@ -856,7 +855,7 @@ const checkOut = async () => {
             duration: 0,
         });
         isOptionDialogVisible.value = false;
-        handleUpdateList();
+        refreshList();
         getCheckData();
     } catch (error) {
         console.log(error);
@@ -869,7 +868,7 @@ const checkin = async () => {
         Object.assign(member, res.data);
         showCheckinNotification(res.data.attendeesVO, submitCheckData.actionType);
 
-        handleUpdateList();
+        refreshList();
         getCheckData();
         attendeeStatsRef?.value?.getRegistrationData();
 
@@ -950,68 +949,16 @@ const getCheckData = async () => {
 
 /**-------------------------------------------------- */
 
-const showAttendeesList = reactive<any>([]);
-
-const total = ref(0);
-const currentPage = ref(1);
-const queryText = ref("");
-
-const isLoading = ref(false);
-const hasMoreData = ref(true);
-
-const scrollRef = ref();
-const lastScrollData = reactive<any>({
-    position: 0,
-    page: 1,
-});
-// 距離底部多少 px 內視為觸底（縮放時 scrollTop 為小數，不能用相等判斷）
-const SCROLL_BOTTOM_THRESHOLD = 50;
-
-const getScrollWrap = (): HTMLElement | null => {
-    const scrollContainer = scrollRef.value;
-    if (!scrollContainer) return null;
-    const el = scrollContainer.$el || scrollContainer;
-    return el.querySelector(".el-scrollbar__wrap");
-};
-
-// 內容高度不足以產生捲軸時，自動續載下一頁，避免無法觸發 scroll 事件
-const fillViewport = async () => {
-    await nextTick();
-    const wrap = getScrollWrap();
-    if (!wrap) return;
-    if (wrap.scrollHeight <= wrap.clientHeight + SCROLL_BOTTOM_THRESHOLD && hasMoreData.value && !isLoading.value) {
-        await getAttendeeList();
-    }
-};
-
-const handleScroll = async (e: any) => {
-    const wrap = getScrollWrap();
-    if (!wrap) return;
-    const distanceToBottom = wrap.scrollHeight - wrap.clientHeight - wrap.scrollTop;
-    const isNearBottom = distanceToBottom <= SCROLL_BOTTOM_THRESHOLD;
-
-    if (isNearBottom && !isLoading.value && hasMoreData.value) {
-        getAttendeeList();
-    }
-
-    if (isNearBottom && !hasMoreData.value) {
-        ElMessage({
-            message: "沒有更多資料了",
-            type: "warning",
-        });
-    }
-};
-
-const handleSaveLastScrollData = () => {
-    const scrollContainer = scrollRef.value;
-    // 獲取滾動容器的高度資訊
-    console.log(scrollRef.value.$el);
-    if (!scrollContainer) return;
-    const el = scrollContainer.$el;
-    let wrap = el.querySelector(".el-scrollbar__wrap");
-    lastScrollData.page = currentPage.value;
-    lastScrollData.position = wrap.scrollTop;
-};
+const {
+    showAttendeesList,
+    total,
+    queryText,
+    scrollRef,
+    loadMore,
+    refreshList,
+    handleInput,
+    handleScroll,
+} = useAttendeeList();
 
 /**-------------------------------------------------- */
 const isDialogVisible = ref(false);
@@ -1019,7 +966,6 @@ const isPrinterConfigVisible = ref(false)
 
 const openDialog = () => {
     isDialogVisible.value = true;
-    handleSaveLastScrollData();
 };
 
 const temporaryStore = () => {
@@ -1092,7 +1038,7 @@ const insertAttendees = (formEl: FormInstance | undefined) => {
 
                 console.log(res.data.attendeesVO);
                 printUserNameLabel(res.data.attendeesVO);
-                handleUpdateList();
+                refreshList();
                 getCheckData();
                 formEl.resetFields();
             } catch (error) {
@@ -1113,117 +1059,11 @@ const openDrawer = (row: any) => {
     isDrawerVisible.value = true;
 };
 /**-------------------------------------------------- */
-const getAttendeeListForPage = async (page: number) => {
-    try {
-        let res = await getAttendeeListByTagAndPaginationApi(
-            page,
-            10,
-            queryText.value
-        );
-        total.value = res.data.total;
-        return res.data || null;
-    } catch (error) {
-        console.error("Error fetching attendee list:", error);
-        return null; // 失敗回傳 null，避免被誤判為「沒有更多資料」
-    }
-};
-
-const getAttendeeList = async (resetList: boolean = false) => {
-    if (isLoading.value && !resetList) return;
-    if (!hasMoreData.value && !resetList) return;
-
-    isLoading.value = true; // 開始加載
-
-    try {
-        if (resetList) {
-            showAttendeesList.length = 0;
-            currentPage.value = 1;
-            hasMoreData.value = true;
-        }
-        console.log("currentPage", currentPage.value);
-        let res = await getAttendeeListForPage(currentPage.value);
-        if (!res) return; // 請求失敗：保持原狀，下次滾動可重試
-
-        showAttendeesList.push(...res.records);
-
-        if (res.records.length < 10) {
-            hasMoreData.value = false;
-        } else {
-            hasMoreData.value = true;
-        }
-
-        currentPage.value += 1; // 更新當前頁碼
-    } catch (error) {
-        console.log(error);
-    } finally {
-        isLoading.value = false; // 結束加載
-    }
-
-    // 內容不足以滾動時繼續載入
-    if (!resetList) await fillViewport();
-};
-
-const handleInput = async () => {
-    await getAttendeeList(true);
-    await fillViewport();
-}
-
-const handleUpdateList = async () => {
-    // 正在載入（例如使用者正在滾動載入下一頁）時略過，避免與重置/補載競態
-    if (isLoading.value) return;
-
-    await getAttendeeList(true); // 重置
-
-    if (lastScrollData.page > 1) {
-        // 補載期間鎖住 isLoading，避免列表變短觸發的 scroll 事件再載入一次
-        isLoading.value = true;
-        try {
-            const pageToLoad = []; // 儲存要加載的頁碼
-
-            for (let i = 2; i <= lastScrollData.page; i++) {
-                pageToLoad.push(getAttendeeListForPage(i)); // 加載頁碼 Promise
-            }
-
-            const allNewPagesData = await Promise.all(pageToLoad); // 等待所有頁碼的 Promise 完成
-            allNewPagesData.forEach((pageData) => {
-                if (!pageData) return; // 該頁請求失敗，略過
-                showAttendeesList.push(...pageData.records); // 將新頁碼的數據添加到列表中
-            });
-            currentPage.value = lastScrollData.page + 1; // 更新當前頁碼
-
-            // 最後一頁少於 10 筆表示沒有更多數據；請求失敗時保持可繼續載入
-            const lastPage = allNewPagesData[allNewPagesData.length - 1];
-            hasMoreData.value = !(lastPage && lastPage.records.length < 10);
-        } finally {
-            isLoading.value = false;
-        }
-
-        await nextTick(); // 等待 DOM 更新
-        if (scrollRef.value) {
-            scrollRef.value.scrollTo({
-                top: lastScrollData.position, // 滾動到最後一次記錄的位置
-            });
-        } else {
-            console.log("scrollRef.value不存在");
-        }
-    } else {
-        if (scrollRef.value) {
-            scrollRef.value.scrollTo({
-                top: 0,
-                behavior: "smooth", // 平滑滾動到頂部
-            });
-        } else {
-            console.log("scrollRef.value不存在");
-        }
-    }
-}
-
 const updateEveryMinute = () => {
-    setInterval(() => {
+    return setInterval(() => {
         console.log("每分鐘更新1");
         getCheckData();
-        handleSaveLastScrollData();
-        handleUpdateList();
+        refreshList();
     }, 60000);
 };
 
@@ -1260,7 +1100,7 @@ onMounted(() => {
     // 初始化數據
     getCheckData();
     // closeSidebar();
-    getAttendeeList().then(fillViewport);
+    loadMore();
     timer = updateEveryMinute();
 
     // 初始化印表機
