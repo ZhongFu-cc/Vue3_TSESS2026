@@ -47,10 +47,7 @@
                             <el-card v-for="item in showAttendeesList" :key="item.attendeesId"
                                 class="checkin-data-card">
                                 <div class="member-info" @click="openDrawer(item)">
-                                    <p class="attendee-name" v-if="item.member.chineseName">{{ item.member.chineseName
-                                    }}</p>
-                                    <p class="attendee-name" v-else>{{ item.member.firstName }} {{ item.member.lastName
-                                    }}</p>
+                                    <p class="attendee-name">{{ getDisplayName(item.member) }}</p>
                                     <p>{{ memberEnums[item.member.category] }}</p>
                                 </div>
                                 <el-icon class="checkin-icon" :class="item.isCheckedIn ? 'checkin' : ''"
@@ -108,44 +105,7 @@
             </div>
         </el-dialog>
 
-        <el-drawer v-model="isDrawerVisible" title="會員資料" :size="'50%'" :before-close="closeDrawer">
-            <div class="drawer-content">
-                <el-form label-position="left">
-                    <!-- <el-form-item label="會員編號">
-                        <el-text>{{ attendee.sequenceNo }}</el-text>
-                    </el-form-item> -->
-                    <el-form-item label="會員姓名">
-                        <el-text v-if="attendee.member && attendee.member.chineseName">{{ attendee.member.chineseName
-                        }}</el-text>
-                        <el-text v-else>{{ attendee.member.firstName }}{{ attendee.member.lastName }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="會員類別">
-                        <el-text>{{ memberEnums[attendee.member.category] }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="身分證號">
-                        <el-text>{{ attendee.member.idCard }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="所屬單位">
-                        <el-text>{{ attendee.member.affiliation }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="會員職稱">
-                        <el-text>{{ attendee.member.jobTitle }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="會員電話">
-                        <el-text>{{ attendee.member.phone }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="會員信箱">
-                        <el-text>{{ attendee.member.email }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="飲食偏好">
-                        <el-text>{{ attendee.member.food }}</el-text>
-                    </el-form-item>
-                    <el-form-item label="備註">
-                        <el-text>{{ attendee.member.remark }}</el-text>
-                    </el-form-item>
-                </el-form>
-            </div>
-        </el-drawer>
+        <AttendeeDrawer v-model="isDrawerVisible" :member="attendee.member" />
 
         <!-- 印表機設定對話框 -->
         <el-dialog v-model="isPrinterConfigVisible" title="印表機設定" width="60%" class="printer-config-dialog"
@@ -168,6 +128,8 @@
     </section>
 </template>
 <script lang="ts" setup>
+import AttendeeDrawer from "@/components/AttendeeDrawer/index.vue";
+import { getDisplayName } from "@/utils/member";
 import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import {
     getAttendeeListByTagAndPaginationApi,
@@ -890,7 +852,7 @@ const checkOut = async () => {
         Object.assign(member, res.data);
         console.log("res", res);
         ElMessage.success({
-            message: `會員${clickRecord.member.chineseName}:簽退成功`,
+            message: `會員${getDisplayName(clickRecord.member)}:簽退成功`,
             duration: 0,
         });
         isOptionDialogVisible.value = false;
@@ -1149,9 +1111,6 @@ const openDrawer = (row: any) => {
     Object.assign(attendee, row);
     console.log("openDrawer", row);
     isDrawerVisible.value = true;
-};
-const closeDrawer = () => {
-    isDrawerVisible.value = false;
 };
 /**-------------------------------------------------- */
 const getAttendeeListForPage = async (page: number) => {
