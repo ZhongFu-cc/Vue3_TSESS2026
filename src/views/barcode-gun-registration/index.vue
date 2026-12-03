@@ -10,7 +10,7 @@
                         <el-form-item label="" label-position="left">
                             <el-input v-model="queryText" placeholder="搜尋參與者資料" @input="handleInput" />
                         </el-form-item>
-                        <el-button class="site-on" link type="primary" @click="openDialog">+現場登記</el-button>
+                        <!-- <el-button class="site-on" link type="primary" @click="openDialog">+現場登記</el-button> -->
                         <el-button class="printer-config-btn" link type="info" @click="openPrinterConfig">
                             <el-icon>
                                 <Setting />
@@ -44,12 +44,13 @@
                     <p class="primary">{{ total }} 位參加者</p>
                     <div class="scroll-box">
                         <el-scrollbar ref="scrollRef" @scroll.native="handleScroll">
-                            <el-card v-for="item in showAttendeesList" :key="item.attendeesId" class="checkin-data-card">
+                            <el-card v-for="item in showAttendeesList" :key="item.attendeesId"
+                                class="checkin-data-card">
                                 <div class="member-info" @click="openDrawer(item)">
                                     <p class="attendee-name" v-if="item.member.chineseName">{{ item.member.chineseName
-                                        }}</p>
+                                    }}</p>
                                     <p class="attendee-name" v-else>{{ item.member.firstName }} {{ item.member.lastName
-                                        }}</p>
+                                    }}</p>
                                     <p>{{ memberEnums[item.member.category] }}</p>
                                 </div>
                                 <el-icon class="checkin-icon" :class="item.isCheckedIn ? 'checkin' : ''"
@@ -110,12 +111,12 @@
         <el-drawer v-model="isDrawerVisible" title="會員資料" :size="'50%'" :before-close="closeDrawer">
             <div class="drawer-content">
                 <el-form label-position="left">
-                    <el-form-item label="會員編號">
+                    <!-- <el-form-item label="會員編號">
                         <el-text>{{ attendee.sequenceNo }}</el-text>
-                    </el-form-item>
+                    </el-form-item> -->
                     <el-form-item label="會員姓名">
                         <el-text v-if="attendee.member && attendee.member.chineseName">{{ attendee.member.chineseName
-                            }}</el-text>
+                        }}</el-text>
                         <el-text v-else>{{ attendee.member.firstName }}{{ attendee.member.lastName }}</el-text>
                     </el-form-item>
                     <el-form-item label="會員類別">
@@ -138,6 +139,9 @@
                     </el-form-item>
                     <el-form-item label="飲食偏好">
                         <el-text>{{ attendee.member.food }}</el-text>
+                    </el-form-item>
+                    <el-form-item label="備註">
+                        <el-text>{{ attendee.member.remark }}</el-text>
                     </el-form-item>
                 </el-form>
             </div>
