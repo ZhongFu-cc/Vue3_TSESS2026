@@ -1,4 +1,5 @@
 import { ElNotification } from "element-plus";
+import { getEnglishName, splitRemark } from "@/utils/member";
 
 const categoryLabels: Record<number, string> = {
   1: "一般會員",
@@ -11,12 +12,9 @@ const categoryLabels: Record<number, string> = {
 const escapeHtml = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-// 備註依「、」切分成清單顯示（輸出為 HTML，內容需跳脫）
+// 備註清單（輸出為 HTML，內容需跳脫）
 const formatRemarkList = (remark?: string | null) => {
-  const items = (remark ?? "")
-    .split("、")
-    .map((item) => item.trim())
-    .filter(Boolean);
+  const items = splitRemark(remark);
   if (!items.length) return "";
 
   const listItems = items.map((item) => `<li>${escapeHtml(item)}</li>`).join("");
@@ -27,7 +25,7 @@ const formatRemarkList = (remark?: string | null) => {
 export const showCheckinNotification = (attendeesVO: any, actionType: number) => {
   const { member, sequenceNo } = attendeesVO;
   const type = actionType == 1 ? "簽到成功" : "簽退成功";
-  const englishName = [member.firstName, member.lastName].filter(Boolean).join(" ");
+  const englishName = getEnglishName(member);
   const nameLines = [
     member.chineseName ? `中文姓名: ${escapeHtml(member.chineseName)}<br/>` : "",
     englishName ? `英文姓名: ${escapeHtml(englishName)}<br/>` : "",
