@@ -167,10 +167,11 @@ import {
 } from "@/api/attendee";
 import { checkinApi, deleteLastCheckinRecordApi, getCheckDataApi } from "@/api/checkin";
 import { useHtml5Code } from "@/utils/qrcodeScanner";
-import { ElNotification, ElMessage, FormInstance } from "element-plus";
+import { ElMessage, FormInstance } from "element-plus";
 
 import { memberEnums } from "@/enums/MemberEnum";
 import { formRulesTW } from "@/utils/checkSum";
+import { showCheckinNotification } from "@/utils/checkinNotification";
 
 import { useAppStore } from "@/store";
 
@@ -247,33 +248,7 @@ const checkin = async () => {
     let res = await checkinApi(submitCheckData);
     Object.assign(member, res.data);
     console.log("res", res);
-    let category = "";
-    switch (res.data.attendeesVO.member.category) {
-      case 1:
-        category = "一般會員";
-        break;
-    }
-
-    console.log(res.data.attendeesVO.isLastYearAttendee);
-    // if (submitCheckData.actionType == 2) return;
-    const type = submitCheckData.actionType == 1 ? "簽到成功" : "簽退成功";
-    if (res.data.attendeesVO.isLastYearAttendee) {
-      ElNotification({
-        title: `會員編號:${res.data.attendeesVO.sequenceNo}`,
-        dangerouslyUseHTMLString: true,
-        message: `<p style="color:green;font-weight:bold;">${type}</p> 會員: ${res.data.attendeesVO.member.chineseName}<br/>會員類別: ${category}<br/> <p style="color:green;">為去年年會參加會員</p>`,
-        duration: 5000,
-        type: "success",
-      });
-    } else {
-      ElNotification({
-        title: `會員編號:${res.data.attendeesVO.sequenceNo}`,
-        dangerouslyUseHTMLString: true,
-        message: `<p style="color:green;font-weight:bold;">${type}</p>會員: ${res.data.attendeesVO.member.chineseName}<br/>會員類別: ${category}<br/><p style="color:red;"> 非去年年會參加會員</p>`,
-        duration: 5000,
-        type: "success",
-      });
-    }
+    showCheckinNotification(res.data.attendeesVO, submitCheckData.actionType);
 
     handleUpdateList();
     getCheckData();
