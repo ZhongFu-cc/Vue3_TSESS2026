@@ -29,14 +29,14 @@ export const showCheckinNotification = (attendeesVO: any, actionType: number) =>
   const type = actionType == 1 ? "簽到成功" : "簽退成功";
   const englishName = [member.firstName, member.lastName].filter(Boolean).join(" ");
   const nameLines = [
-    member.chineseName ? `會員: ${escapeHtml(member.chineseName)}<br/>` : "",
+    member.chineseName ? `中文姓名: ${escapeHtml(member.chineseName)}<br/>` : "",
     englishName ? `英文姓名: ${escapeHtml(englishName)}<br/>` : "",
   ].join("");
 
   ElNotification({
-    title: `會員編號:${sequenceNo}`,
+    title: type,
     dangerouslyUseHTMLString: true,
-    message: `<p style="color:green;font-weight:bold;">${type}</p>
+    message: `
       ${nameLines}
       會員類別: ${categoryLabels[member.category] ?? ""}<br/>${formatRemarkList(member.remark)}`,
     duration: 10000,
