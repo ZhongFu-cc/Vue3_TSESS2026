@@ -2,6 +2,7 @@ import { ElNotification } from "element-plus";
 
 const categoryLabels: Record<number, string> = {
   1: "一般會員",
+  2: "非會員",
   4: "MVP",
   5: "講者",
   6: "座長",
