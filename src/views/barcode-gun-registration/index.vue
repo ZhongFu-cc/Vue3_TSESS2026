@@ -182,6 +182,7 @@ import {
 
 import { memberEnums } from "@/enums/MemberEnum";
 import { formRulesTW } from "@/utils/checkSum";
+import { showCheckinNotification } from "@/utils/checkinNotification";
 
 
 import PrinterComponent from "@/views/printer/index.vue";
@@ -900,45 +901,7 @@ const checkin = async () => {
     try {
         let res = await checkinApi(submitCheckData);
         Object.assign(member, res.data);
-        let category = "";
-        switch (res.data.attendeesVO.member.category) {
-            case 1:
-                category = "一般會員";
-                break;
-            case 4:
-                category = "WorkShop";
-                break;
-            case 5:
-                category = "講者";
-                break;
-            case 6:
-                category = "座長";
-                break;
-        }
-
-        const type = submitCheckData.actionType == 1 ? "簽到成功" : "簽退成功";
-        // if (res.data.attendeesVO.isLastYearAttendee) {
-        //     ElNotification({
-        //         title: `會員編號:${res.data.attendeesVO.sequenceNo}`,
-        //         dangerouslyUseHTMLString: true,
-        //         message: `<p style="color:green;font-weight:bold;">${type}</p>
-        //          會員: ${res.data.attendeesVO.member.chineseName}<br/>
-        //          會員類別: ${category}<br/> <p style="color:green;">為去年年會參加會員</p>`,
-        //         duration: 10000,
-        //         type: "success",
-        //     });
-        // } else {
-        ElNotification({
-            title: `會員編號:${res.data.attendeesVO.sequenceNo}`,
-            dangerouslyUseHTMLString: true,
-            message: `<p style="color:green;font-weight:bold;">${type}</p>
-                會員: ${res.data.attendeesVO.member.chineseName ? res.data.attendeesVO.member.chineseName : res.data.attendeesVO.member.firstName + res.data.attendeesVO.member.lastName}<br/>
-                會員類別: ${category}<br/>${res.data.attendeesVO.member.remark ? `備註: ${res.data.attendeesVO.member.remark}` : ''}<br/>`,
-            // <p style="color:red;"> 非去年年會參加會員</p>`,
-            duration: 10000,
-            type: "success",
-        });
-        // }
+        showCheckinNotification(res.data.attendeesVO, submitCheckData.actionType);
 
         handleUpdateList();
         getCheckData();
