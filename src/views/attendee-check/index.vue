@@ -45,7 +45,7 @@
             <el-form-item label="" label-position="left">
               <el-input v-model="queryText" placeholder="搜尋參與者資料" @input="handleInput" />
             </el-form-item>
-            <el-button class="site-on" link type="primary" @click="openDialog">+現場登記</el-button>
+            <!-- <el-button class="site-on" link type="primary" @click="openDialog">+現場登記</el-button> -->
           </div>
           <p class="primary">{{ total }} 位參加者</p>
           <div class="scroll-box">
@@ -128,11 +128,13 @@
     <el-drawer v-model="isDrawerVisible" title="會員資料" :size="'50%'" :before-close="closeDrawer">
       <div class="drawer-content">
         <el-form label-position="left">
-          <el-form-item label="會員編號">
+          <!-- <el-form-item label="會員編號">
             <el-text>{{ attendee.sequenceNo }}</el-text>
-          </el-form-item>
+          </el-form-item> -->
           <el-form-item label="會員姓名">
-            <el-text>{{ attendee.member.chineseName }}</el-text>
+            <el-text v-if="attendee.member && attendee.member.chineseName">{{ attendee.member.chineseName
+            }}</el-text>
+            <el-text v-else>{{ attendee.member.firstName }}{{ attendee.member.lastName }}</el-text>
           </el-form-item>
           <el-form-item label="會員類別">
             <el-text>{{ memberEnums[attendee.member.category] }}</el-text>
@@ -154,6 +156,9 @@
           </el-form-item>
           <el-form-item label="飲食偏好">
             <el-text>{{ attendee.member.food }}</el-text>
+          </el-form-item>
+          <el-form-item label="備註">
+            <el-text>{{ attendee.member.remark }}</el-text>
           </el-form-item>
         </el-form>
       </div>
