@@ -49,8 +49,8 @@
           </div>
           <p class="primary">{{ total }} 位參加者</p>
           <div class="scroll-box">
-            <el-scrollbar ref="scrollRef" @scroll.native="handleScroll">
-              <el-card v-for="item in showAttendeesList" class="checkin-data-card">
+            <el-scrollbar ref="scrollRef" @scroll="handleScroll">
+              <el-card v-for="item in showAttendeesList" :key="item.attendeesId" class="checkin-data-card">
                 <div class="member-info" @click="openDrawer(item)">
                   <p class="attendee-name">{{ getDisplayName(item.member) }}</p>
                   <p>{{ memberEnums[item.member.category] }}</p>
@@ -131,8 +131,8 @@
 <script lang="ts" setup>
 import AttendeeDrawer from "@/components/AttendeeDrawer/index.vue";
 import { getDisplayName } from "@/utils/member";
+import { useAttendeeList } from "@/composables/useAttendeeList";
 import {
-  getAttendeeListByTagAndPaginationApi,
   insertAttendeeOnSiteApi,
 } from "@/api/attendee";
 import { checkinApi, deleteLastCheckinRecordApi, getCheckDataApi } from "@/api/checkin";
@@ -167,7 +167,6 @@ const isOptionDialogVisible = ref(false);
 
 // 處理點擊簽到 Icon
 const handleClickCheckIcon = async (row: any) => {
-  handleSaveLastScrollData(); // 先儲存目前的滾動位置
   if (row.isCheckedIn) {
     isOptionDialogVisible.value = true;
     Object.assign(clickRecord, row);
@@ -186,7 +185,7 @@ const handleDeleteLastCheckinRecord = async () => {
       type: "success",
     });
     isOptionDialogVisible.value = false;
-    handleUpdateList();
+    refreshList();
     getCheckData();
   } catch (error) {
     console.log(error);
@@ -205,7 +204,7 @@ const checkOut = async () => {
       duration: 1000,
     });
     isOptionDialogVisible.value = false;
-    handleUpdateList();
+    refreshList();
     getCheckData();
   } catch (error) {
     console.log(error);
@@ -220,7 +219,7 @@ const checkin = async () => {
     console.log("res", res);
     showCheckinNotification(res.data.attendeesVO, submitCheckData.actionType);
 
-    handleUpdateList();
+    refreshList();
     getCheckData();
 
   } catch (error) {
@@ -260,61 +259,23 @@ const getCheckData = async () => {
 
 /**-------------------------------------------------- */
 
-const showAttendeesList = reactive<any>([]);
-
-
-const total = ref(0);
-const currentPage = ref(1);
-const queryText = ref("");
-
-const isLoading = ref(false);
-const hasMoreData = ref(true);
-
-const scrollRef = ref();
-const lastScrollData = reactive<any>({
-  position: 0,
-  page: 1,
-});
-const handleScroll = async (e: any) => {
-  let scrollContainer = scrollRef.value;
-  // 獲取滾動容器的高度資訊
-  const el = scrollContainer.$el || scrollContainer;
-  let wrap = el.querySelector(".el-scrollbar__wrap");
-  let scrollMoveY = (wrap.scrollTop * 100) / wrap.scrollHeight;
-  let poor = (wrap.scrollHeight - wrap.clientHeight);
-  if (
-    (poor == parseInt(wrap.scrollTop) ||
-      poor == Math.ceil(wrap.scrollTop) ||
-      poor == Math.floor(wrap.scrollTop)) &&
-    !isLoading.value &&
-    hasMoreData.value
-  ) {
-    getAttendeeList();
-  }
-
-  if ((poor == parseInt(wrap.scrollTop) || poor == Math.ceil(wrap.scrollTop) || poor == Math.floor(wrap.scrollTop)) && !hasMoreData.value) {
-    ElMessage({
-      message: "沒有更多資料了",
-      type: "warning",
-    });
-  }
-
-};
-
-const handleSaveLastScrollData = () => {
-  const scrollContainer = scrollRef.value;
-  // 獲取滾動容器的高度資訊
-  const el = scrollContainer.$el || scrollContainer;
-  let wrap = el.querySelector(".el-scrollbar__wrap");
-  lastScrollData.page = currentPage.value;
-  lastScrollData.position = wrap.scrollTop;
-};
+const {
+  showAttendeesList,
+  total,
+  queryText,
+  scrollRef,
+  loadMore,
+  refreshList,
+  handleInput,
+  handleScroll,
+  saveScrollPosition,
+  restoreScrollPosition,
+} = useAttendeeList();
 
 /**-------------------------------------------------- */
 const isDialogVisible = ref(false);
 const openDialog = () => {
   isDialogVisible.value = true;
-  handleSaveLastScrollData();
 };
 
 const closeDialog = () => {
@@ -342,7 +303,7 @@ const insertAttendees = (formEl: FormInstance | undefined) => {
         });
         isDialogVisible.value = false;
 
-        handleUpdateList();
+        refreshList();
         getCheckData();
         formEl.resetFields();
       } catch (error) {
@@ -363,106 +324,11 @@ const openDrawer = (row: any) => {
   isDrawerVisible.value = true;
 };
 /**-------------------------------------------------- */
-const getAttendeeListForPage = async (page: number) => {
-  try {
-    let res = await getAttendeeListByTagAndPaginationApi(
-      page,
-      10,
-      queryText.value
-    );
-    console.log("getAttendeeListForPage", res);
-    total.value = res.data.total;
-    return res.data || [];
-  } catch (error) {
-    console.error("Error fetching attendee list:", error);
-    return [];
-  }
-};
-
-const getAttendeeList = async (resetList: boolean = false) => {
-  if (isLoading.value && !resetList) return;
-  if (!hasMoreData.value && !resetList) return;
-
-  isLoading.value = true; // 開始加載
-
-  try {
-    if (resetList) {
-      showAttendeesList.length = 0;
-      currentPage.value = 1;
-      hasMoreData.value = true;
-    }
-    console.log("currentPage", currentPage.value);
-    let res = await getAttendeeListForPage(currentPage.value);
-    showAttendeesList.push(...res.records);
-
-    if (res.records.length < 10) {
-      hasMoreData.value = false;
-    } else {
-      hasMoreData.value = true;
-    }
-
-    currentPage.value += 1; // 更新當前頁碼
-  } catch (error) {
-    console.log(error);
-  } finally {
-    isLoading.value = false; // 結束加載
-  }
-};
-
-const handleInput = () => {
-  getAttendeeList(true);
-}
-
-
-const handleUpdateList = async () => {
-  await getAttendeeList(true); // 重置
-
-  if (lastScrollData.page > 1) {
-    const pageToLoad = []; // 儲存要加載的頁碼
-
-    for (let i = 2; i <= lastScrollData.page; i++) {
-      pageToLoad.push(getAttendeeListForPage(i)); // 加載頁碼 Promise
-    }
-
-    const allNewPagesData = await Promise.all(pageToLoad); // 等待所有頁碼的 Promise 完成
-    allNewPagesData.forEach((pageData) => {
-      showAttendeesList.push(...pageData.records); // 將新頁碼的數據添加到列表中
-    });
-    currentPage.value = lastScrollData.page + 1; // 更新當前頁碼
-
-    const lastPageData = allNewPagesData[allNewPagesData.length - 1]; // 獲取最後一頁的數據
-    if (lastPageData && lastPageData.length < 10) { // 如果最後一頁的數據少於 10，則表示沒有更多數據
-      hasMoreData.value = false;
-    } else {
-      hasMoreData.value = true;// 如果還有數據，則設置為 true
-    }
-
-    await nextTick(); // 等待 DOM 更新
-    if (scrollRef.value) {
-      scrollRef.value.scrollTo({
-        top: lastScrollData.position, // 滾動到最後一次記錄的位置
-      });
-    } else {
-      console.log("scrollRef.value不存在");
-    }
-  } else {
-    if (scrollRef.value) {
-      scrollRef.value.scrollTo({
-        top: 0,
-        behavior: "smooth", // 平滑滾動到頂部
-      });
-    } else {
-      console.log("scrollRef.value不存在");
-    }
-  }
-}
-
 const updateEveryMinute = () => {
-  setInterval(() => {
+  return setInterval(() => {
     console.log("每分鐘更新");
     getCheckData();
-    handleSaveLastScrollData();
-    handleUpdateList();
+    refreshList();
   }, 60000);
 };
 /**-------------------------------------------------- */
@@ -472,13 +338,19 @@ const showOtherElement = ref(true);
 
 const decodeCheckData = ref("");
 
+let timer: ReturnType<typeof setInterval>;
+
 onMounted(() => {
   html5Qrcode = useHtml5Code("barcode-reader");
   getCheckData();
   // getAttendeesList();
   closeSidebar();
-  getAttendeeList();
-  updateEveryMinute();
+  loadMore();
+  timer = updateEveryMinute();
+});
+
+onUnmounted(() => {
+  clearInterval(timer);
 });
 
 const isScannable = ref(true);
@@ -507,15 +379,16 @@ const qrCodeSuccessCallback = async (decodedText: any, decodedResult: any) => {
 };
 
 const scanBarcode = () => {
-  handleSaveLastScrollData();
+  saveScrollPosition();
   html5Qrcode.start(qrCodeSuccessCallback);
   showOtherElement.value = false;
 };
 
-const handleStop = () => {
+const handleStop = async () => {
   html5Qrcode.handleStop();
   showOtherElement.value = true;
-  handleUpdateList();
+  await restoreScrollPosition();
+  refreshList();
   getCheckData();
   checkActive.value = "checkin";
 };
